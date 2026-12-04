@@ -44,6 +44,7 @@ dependencies {
     testImplementation("org.mockito:mockito-inline:4.11.0")
     api("com.github.GTNewHorizons:NotEnoughItems:2.9.14-GTNH:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:EnderIO:2.11.3:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:twilightforest:2.8.3:dev")
     devOnlyNonPublishable(rfg.deobf("curse.maven:Infernal-Mobs-227875:2227584"))
     //runtimeOnlyNonPublishable(rfg.deobf("curse.maven:DivineRPG-363543:6330550"))
     compileOnly("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev") { transitive = false }
