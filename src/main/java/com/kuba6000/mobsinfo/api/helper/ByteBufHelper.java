@@ -3,6 +3,7 @@ package com.kuba6000.mobsinfo.api.helper;
 import java.nio.charset.StandardCharsets;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 
 public class ByteBufHelper {
 
@@ -13,8 +14,25 @@ public class ByteBufHelper {
     }
 
     public static String readString(ByteBuf byteBuf) {
-        byte[] bytes = new byte[byteBuf.readInt()];
+        return new String(readByteArray(byteBuf), StandardCharsets.UTF_8);
+    }
+
+    public static byte[] readByteArray(ByteBuf byteBuf) {
+        int length = byteBuf.readInt();
+        if (length < 0 || length > byteBuf.readableBytes()) {
+            throw new DecoderException(
+                "Invalid length " + length + ", only " + byteBuf.readableBytes() + " bytes available");
+        }
+        return readBytes(byteBuf, length);
+    }
+
+    public static byte[] readRemaining(ByteBuf byteBuf) {
+        return readBytes(byteBuf, byteBuf.readableBytes());
+    }
+
+    private static byte[] readBytes(ByteBuf byteBuf, int length) {
+        byte[] bytes = new byte[length];
         byteBuf.readBytes(bytes);
-        return new String(bytes, StandardCharsets.UTF_8);
+        return bytes;
     }
 }

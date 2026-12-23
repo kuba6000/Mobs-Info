@@ -27,6 +27,7 @@ import java.util.HashSet;
 import com.kuba6000.mobsinfo.ClientProxy;
 import com.kuba6000.mobsinfo.MobsInfo;
 import com.kuba6000.mobsinfo.api.MobOverride;
+import com.kuba6000.mobsinfo.api.helper.ByteBufHelper;
 import com.kuba6000.mobsinfo.config.Config;
 import com.kuba6000.mobsinfo.loader.MobRecipeLoader;
 import com.kuba6000.mobsinfo.loader.VillagerTradesLoader;
@@ -35,6 +36,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 
 public class LoadConfigPacket implements IMessage {
 
@@ -45,24 +47,33 @@ public class LoadConfigPacket implements IMessage {
 
     public final HashSet<Integer> villagersToLoad = new HashSet<>();
 
+    private boolean mobHandlerEnabled;
+    private boolean infernalEnabled;
+    private boolean hiddenMode;
+    private boolean fishingEnabled;
+
+    private byte[] payload = new byte[0];
+
     @Override
     public void fromBytes(ByteBuf buf) {
-        if (!buf.readBoolean()) mobsToLoad.clear();
+        payload = ByteBufHelper.readRemaining(buf);
+    }
+
+    private void decode() {
+        ByteBuf buf = Unpooled.wrappedBuffer(payload);
+        mobHandlerEnabled = buf.readBoolean();
+        if (!mobHandlerEnabled) mobsToLoad.clear();
         else {
-            Config.Compatibility.enableMobHandlerInfernal = buf.readBoolean();
-            Config.MobHandler.hiddenMode = buf.readBoolean();
+            infernalEnabled = buf.readBoolean();
+            hiddenMode = buf.readBoolean();
             mobsToLoad.clear();
             int mobssize = buf.readInt();
             for (int i = 0; i < mobssize; i++) {
-                byte[] sbytes = new byte[buf.readInt()];
-                buf.readBytes(sbytes);
-                mobsToLoad.add(new String(sbytes, StandardCharsets.UTF_8));
+                mobsToLoad.add(ByteBufHelper.readString(buf));
             }
             int overridessize = buf.readInt();
             for (int i = 0; i < overridessize; i++) {
-                byte[] sbytes = new byte[buf.readInt()];
-                buf.readBytes(sbytes);
-                mobsOverrides.put(new String(sbytes, StandardCharsets.UTF_8), MobOverride.readFromByteBuf(buf));
+                mobsOverrides.put(ByteBufHelper.readString(buf), MobOverride.readFromByteBuf(buf));
             }
         }
         if (!buf.readBoolean()) villagersToLoad.clear();
@@ -73,7 +84,7 @@ public class LoadConfigPacket implements IMessage {
                 villagersToLoad.add(buf.readInt());
             }
         }
-        Config.FishingHandler.enabled = buf.readBoolean();
+        fishingEnabled = buf.readBoolean();
     }
 
     @Override
@@ -110,6 +121,12 @@ public class LoadConfigPacket implements IMessage {
 
         @Override
         public IMessage onMessage(LoadConfigPacket message, MessageContext ctx) {
+            message.decode();
+            if (message.mobHandlerEnabled) {
+                Config.Compatibility.enableMobHandlerInfernal = message.infernalEnabled;
+                Config.MobHandler.hiddenMode = message.hiddenMode;
+            }
+            Config.FishingHandler.enabled = message.fishingEnabled;
             ClientProxy.mobsToLoad = message.mobsToLoad;
             ClientProxy.mobsOverrides = message.mobsOverrides;
             MobsInfo.info("Received Mobs-Info config, parsing");
