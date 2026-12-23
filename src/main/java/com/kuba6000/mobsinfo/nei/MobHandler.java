@@ -97,6 +97,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import gregtech.api.enums.OrePrefixes;
 import gregtech.api.objects.ItemData;
 import gregtech.api.util.GTOreDictUnificator;
+import twilightforest.item.TFItems;
 
 public class MobHandler extends TemplateRecipeHandler {
 
@@ -882,6 +883,10 @@ public class MobHandler extends TemplateRecipeHandler {
                 this.mInput.add(1, EnderIOGetter.ItemSoulVessel$createVesselWithEntityStub(mobname));
                 this.mInput.add(2, EnderIOGetter.ItemBrokenSpawner$createStackForMobType(mobname));
             } // else if (id == 0) this.mInput.add(new ItemStack(Items.spawn_egg, 1, 0)); // ???
+            if (LoaderReference.TwilightForest.isLoaded) {
+                int tfSpawnEggDamage = TwilightForestGetter.getSpawnEggDamage(mobname);
+                if (tfSpawnEggDamage >= 0) this.mInput.add(new ItemStack(TFItems.spawnEgg, 1, tfSpawnEggDamage));
+            }
             if (!this.mInput.isEmpty()) ingredient = new PositionedStack(this.mInput, 38, 44, true);
             else ingredient = null;
             this.isUsableInVial = EnderIOHelper.canEntityBeCapturedWithSoulVial(mob, mobname);
