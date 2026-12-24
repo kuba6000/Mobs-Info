@@ -30,6 +30,8 @@ import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 
+import com.kuba6000.mobsinfo.api.helper.ByteBufHelper;
+
 import cpw.mods.fml.common.registry.GameRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -111,18 +113,13 @@ public class ConstructableItemStack {
 
     public static ConstructableItemStack readFromByteBuf(ByteBuf byteBuf) {
         int size = byteBuf.readInt();
-        byte[] bytes = new byte[byteBuf.readInt()];
-        byteBuf.readBytes(bytes);
-        String modid = new String(bytes, StandardCharsets.UTF_8);
-        bytes = new byte[byteBuf.readInt()];
-        byteBuf.readBytes(bytes);
-        String name = new String(bytes, StandardCharsets.UTF_8);
+        String modid = ByteBufHelper.readString(byteBuf);
+        String name = ByteBufHelper.readString(byteBuf);
         int meta = byteBuf.readInt();
         int stacksize = byteBuf.readInt();
         NBTTagCompound nbtTagCompound = null;
         if (byteBuf.readBoolean()) {
-            bytes = new byte[byteBuf.readInt()];
-            byteBuf.readBytes(bytes);
+            byte[] bytes = ByteBufHelper.readByteArray(byteBuf);
             try {
                 nbtTagCompound = CompressedStreamTools.func_152457_a(bytes, new NBTSizeTracker(2097152L));
             } catch (Exception ignored) {}
